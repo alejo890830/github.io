@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Convertidor de Voz a Texto</title>
+    <meta name="description" content="Herramienta gratuita para convertir voz a texto en tiempo real en español. Usa tu micrófono y obtén transcripciones al instante." />
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #333;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        .transcription {
+            width: 100%;
+            height: 300px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            background-color: #f9fafa;
+            resize: none;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #startBtn {
+            background-color: #4CAF50;
+            color: white;
+        }
+        #stopBtn {
+            background-color: #f44336;
+            color: white;
+        }
+        #clearBtn {
+            background-color: #ff9800;
+            color: white;
+        }
+        #copyBtn {
+            background-color: #2196F3;
+            color: white;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+        .recording-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background-color: #f44336;
+            border-radius: 50%;
+            margin-right: 8px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .recording-active .recording-indicator {
+            opacity: 1;
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            button {
+                padding: 10px 16px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Convertidor de Voz a Texto</h1>
+        <textarea class="transcription" id="transcription" placeholder="La transcripción aparecerá aquí en tiempo real..." aria-label="Área de transcripción"></textarea>
+        <div class="controls">
+            <button id="startBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <circle cx="8" cy="8" r="6"/>
+                </svg>
+                Iniciar
+            </button>
+            <button id="stopBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <rect x="4" y="4" width="8" height="8"/>
+                </svg>
+                Detener
+            </button>
+            <button id="clearBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                    <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v1zM6 1H5a1 1 0 0 0-1 1v1h8V2a1 1 0 0 0-1-1H6z"/>
+                </svg>
+                Limpiar
+            </button>
+            <button id="copyBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+                    <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+                </svg>
+                Copiar
+            </button>
+        </div>
+        <div class="status" id="status">
+            <span class="recording-indicator"></span>
+            <span id="statusText">Listo para comenzar la transcripción</span>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const transcriptionArea = document.getElementById('transcription');
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            const statusText = document.getElementById('statusText');
+            const statusIndicator = document.querySelector('.recording-indicator');
+            const statusContainer = document.querySelector('.status');
+            let recognition;
+            let isListening = false;
+            let finalTranscript = '';
+
+            // Verificar soporte del navegador
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                alert('Tu navegador no soporta reconocimiento de voz. Usa Google Chrome o Microsoft Edge.');
+                startBtn.disabled = true;
+                statusText.textContent = 'Navegador no compatible';
+                return;
+            }
+
+            // Inicializar reconocimiento
+            recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'es-ES';
+
+            recognition.onstart = () => {
+                isListening = true;
+                statusText.textContent = 'Grabando... Escuchando tu voz';
+                statusContainer.classList.add('recording-active');
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                statusContainer.classList.remove('recording-active');
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+
+                if (isRecording) {
+                    setTimeout(() => {
+                        try {
+                            recognition.start();
+                        } catch (e) {
+                            console.error('Error al reiniciar:', e);
+                        }
+                    }, 500);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Error:', event.error);
+                statusText.textContent = `Error: ${event.error}`;
+                if (['network', 'aborted'].includes(event.error)) {
+                    setTimeout(() => isRecording && recognition.start(), 1000);
+                }
+            };
+
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                finalTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript + ' ';
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+                if (finalTranscript) {
+                    transcriptionArea.value += finalTranscript;
+                    transcriptionArea.scrollTop = transcriptionArea.scrollHeight;
+                }
+            };
+
+            let isRecording = false;
+
+            startBtn.addEventListener('click', () => {
+                if (!isListening) {
+                    isRecording = true;
+                    statusText.textContent = 'Iniciando grabación...';
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        console.error('Error al iniciar:', e);
+                        statusText.textContent = 'Error al iniciar';
+                    }
+                }
+            });
+
+            stopBtn.addEventListener('click', () => {
+                isRecording = false;
+                if (isListening) recognition.stop();
+                statusText.textContent = 'Grabación detenida';
+            });
+
+            clearBtn.addEventListener('click', () => {
+                transcriptionArea.value = '';
+                statusText.textContent = 'Texto limpiado. Listo para comenzar';
+            });
+
+            copyBtn.addEventListener('click', () => {
+                if (transcriptionArea.value.trim()) {
+                    transcriptionArea.select();
+                    document.execCommand('copy');
+                    statusText.textContent = 'Texto copiado al portapapeles';
+                    setTimeout(() => {
+                        if (isRecording && isListening) {
+                            statusText.textContent = 'Grabando... Escuchando tu voz';
+                        } else {
+                            statusText.textContent = 'Listo para comenzar';
+                        }
+                    }, 2000);
+                } else {
+                    statusText.textContent = 'No hay texto para copiar';
+                }
+            });
+
+            // Atajos de teclado
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    startBtn.click();
+                } else if (e.key === 'Escape') {
+                    stopBtn.click();
+                }
+            });
+
+            // Manejo de visibilidad
+            document.addEventListener('visibilitychange', () => {
+                if (isRecording && !document.hidden && !isListening) {
+                    try { recognition.start(); } catch (e) { }
+                }
+            });
+
+            // Limpieza al cerrar
+            window.addEventListener('beforeunload', () => {
+                if (isRecording) recognition.stop();
+            });
+
+            // Pedir permiso de micrófono al cargar
+            navigator.mediaDevices.getUserMedia({ audio: true })
+                .then(stream => {
+                    console.log('Permiso de micrófono concedido');
+                })
+                .catch(err => {
+                    statusText.textContent = 'Permite acceso al micrófono para usar esta herramienta';
+                });
+        });
+    </script>
+</body>
+</html>
